@@ -37,20 +37,22 @@ The default configuration options are listed below:
 
 ```lua
 opts = {
-    log_to_qf = true,           -- Log output to quickfix list.
+    log_to_qf = false,          -- Log output to quickfix list.
     open_qf_on_success = false, -- Open quickfix window on success.
-    open_qf_on_error = true,    -- Open quickfix window on error.
-    close_on_success = true,    -- Close the terminal/tmux window on successful completion.
-    close_on_error = true,      -- Close the terminal/tmux window on error.
+    open_qf_on_error = false,   -- Open quickfix window on error.
+    close_on_success = false,   -- Close the terminal/tmux window on successful completion.
+    close_on_error = false,     -- Close the terminal/tmux window on error.
 
+    title = "Command",
     on_exit = function(code, o)
+        local title = o.title or "Anvil"
         if code == 0 then
-            vim.notify("Command completed successfully.", vim.log.levels.INFO)
-            if o.open_qf_on_succes then
+            vim.notify(title .. " completed successfully.", vim.log.levels.INFO)
+            if o.open_qf_on_success then
                 vim.cmd("copen")
             end
         else
-            vim.notify("Command failed with exit code: " .. code, vim.log.levels.ERROR)
+            vim.notify(title .. " failed with exit code: " .. code, vim.log.levels.ERROR)
             if o.open_qf_on_error then
                 vim.cmd("copen")
             end

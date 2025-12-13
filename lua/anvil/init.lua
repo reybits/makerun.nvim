@@ -75,51 +75,58 @@ local function wait_for_job(job_opts, options)
     if timer ~= nil then
         local function check_job_finish()
             local f = io.open(job_opts.pidfile, "r")
-            if f then
-                -- read the exit code from the temporary file
-                local code = tonumber(f:read("*a")) or 0
-                f:close()
-
-                -- remove the temporary file
-                os.remove(job_opts.pidfile)
-
-                -- stop and close the timer
-                timer:stop()
-                timer:close()
-
-                -- forward the output to the quickfix list if needed
-                if options.log_to_qf then
-                    local o = io.open(job_opts.logfile, "r")
-                    if o then
-                        local lines = {}
-                        for line in o:lines() do
-                            table.insert(lines, line)
-                        end
-                        o:close()
-                        os.remove(job_opts.logfile)
-
-                        vim.fn.setqflist({}, "r", { title = "Make Output", lines = lines })
-                    end
-                end
-
-                -- close the terminal window if the job succeeded
-                if job_opts.term_win ~= nil and job_opts.term_buf ~= nil then
-                    if
-                        (code == 0 and options.close_on_success)
-                        or (code ~= 0 and options.close_on_error)
-                    then
-                        if vim.bo[job_opts.term_buf].buftype == "terminal" then
-                            vim.api.nvim_win_close(job_opts.term_win, true)
-                            vim.api.nvim_buf_delete(job_opts.term_buf, { force = true })
-                        end
-                    end
-                end
-
-                -- notify the user of the exit code
-                options.on_exit(code, options)
-
-                isRunning = false
+            if f == nil then
+                return
             end
+
+            local content = f:read("*a")
+            f:close()
+            if content == nil or content == "" then
+                return
+            end
+
+            -- remove the temporary file
+            os.remove(job_opts.pidfile)
+
+            -- stop and close the timer
+            timer:stop()
+            timer:close()
+
+            -- read the exit code from the temporary file
+            local code = tonumber(content) or 0
+
+            -- forward the output to the quickfix list if needed
+            if options.log_to_qf then
+                local o = io.open(job_opts.logfile, "r")
+                if o then
+                    local lines = {}
+                    for line in o:lines() do
+                        table.insert(lines, line)
+                    end
+                    o:close()
+                    os.remove(job_opts.logfile)
+
+                    vim.fn.setqflist({}, "r", { title = "Make Output", lines = lines })
+                end
+            end
+
+            -- close the terminal window if the job succeeded
+            if job_opts.term_win ~= nil and job_opts.term_buf ~= nil then
+                if
+                    (code == 0 and options.close_on_success)
+                    or (code ~= 0 and options.close_on_error)
+                then
+                    if vim.bo[job_opts.term_buf].buftype == "terminal" then
+                        vim.api.nvim_win_close(job_opts.term_win, true)
+                        vim.api.nvim_buf_delete(job_opts.term_buf, { force = true })
+                    end
+                end
+            end
+
+            -- notify the user of the exit code
+            options.on_exit(code, options)
+
+            isRunning = false
         end
 
         timer:start(500, 500, vim.schedule_wrap(check_job_finish))
