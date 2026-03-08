@@ -8,7 +8,12 @@ local function bool_s(b)
 end
 
 M.check = function()
-    local anvil = require("anvil")
+    -- Ensure the plugin is loaded for healthcheck
+    local ok, anvil = pcall(require, "anvil")
+    if not ok then
+        vim.health.error("Failed to load anvil module.")
+        return
+    end
     -- vim.health.info("anvil: " .. vim.inspect(anvil))
 
     vim.health.start("configuration")
@@ -16,10 +21,10 @@ M.check = function()
     vim.health.info("is tmux enabled:       `" .. bool_s(anvil.shouldUseTmux(anvil.options)) .. "`")
     vim.health.info("notification title:    '" .. anvil.options.title .. "'")
     vim.health.info("log to qf:             `" .. bool_s(anvil.options.log_to_qf) .. "`")
-    vim.health.info("open qfix on success:  `" .. bool_s(anvil.open_qf_on_success) .. "`")
-    vim.health.info("open qfix on error:    `" .. bool_s(anvil.open_qf_on_error) .. "`")
-    vim.health.info("close term on success: `" .. bool_s(anvil.close_on_success) .. "`")
-    vim.health.info("close term on error:   `" .. bool_s(anvil.close_on_error) .. "`")
+    vim.health.info("open qfix on success:  `" .. bool_s(anvil.options.open_qf_on_success) .. "`")
+    vim.health.info("open qfix on error:    `" .. bool_s(anvil.options.open_qf_on_error) .. "`")
+    vim.health.info("close term on success: `" .. bool_s(anvil.options.close_on_success) .. "`")
+    vim.health.info("close term on error:   `" .. bool_s(anvil.options.close_on_error) .. "`")
 
     vim.health.start("tmux server")
     local out = vim.fn.systemlist("tmux list-sessions")
